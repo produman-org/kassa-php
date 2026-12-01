@@ -38,6 +38,10 @@ class DetailsSellModel
     /** @var PaymentSolutionModel[]|null */
     public ?array $paymentSolutions = null;
 
-    /** @var PositionModel[]|null */
+    /**
+     * Для маркированной позиции прямого SELL/PREPARE используется SellPositionModel.
+     *
+     * @var PositionModel[]|null
+     */
     public ?array $positions = null;
 }
