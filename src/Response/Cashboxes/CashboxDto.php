@@ -52,9 +52,24 @@ class CashboxDto implements ResponseInterface
     /** @var AvailablePaymentSolutionModel[] */
     public array $availablePaymentSolutions = [];
 
+    public bool $supportsMarking = false;
+
+    public bool $markingGroupRequired = false;
+
+    /**
+     * Null означает поддержку маркировки без выбора товарной группы.
+     *
+     * @var list<int>|null
+     */
+    public ?array $availableMarkingGroups = [];
+
     public static function createObject(array $response): self
     {
         $object = self::createTraitObject($response);
+
+        if (array_key_exists('availableMarkingGroups', $response) && null === $response['availableMarkingGroups']) {
+            $object->availableMarkingGroups = null;
+        }
 
         self::fillArrayOfObjects($object, $response, 'availableOperations', AvailableOperationModel::class);
 

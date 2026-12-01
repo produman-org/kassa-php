@@ -24,6 +24,18 @@ class OperationDto implements ResponseInterface
 
     public ?string $message = null;
 
+    /**
+     * positionIndex — индекс строки команды Эвотора после разворота марок, начиная с нуля.
+     *
+     * @var array{
+     *     source: string,
+     *     code: string|null,
+     *     text: string|null,
+     *     positions: list<array{positionIndex: int, code: string|null, text: string|null, identificationCode: string|null}>
+     * }|null
+     */
+    public ?array $errorDetails = null;
+
     public ?string $cashboxId = null;
 
     public ?string $createdById = null;

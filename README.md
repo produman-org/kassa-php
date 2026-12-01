@@ -224,6 +224,7 @@ use ProdumanApi\Request\Operations\Model\ClientModel;
 use ProdumanApi\Request\Operations\Model\DetailsCashModel;
 use ProdumanApi\Request\Operations\Model\DetailsSellModel;
 use ProdumanApi\Request\Operations\Model\DetailsShiftCloseModel;
+use ProdumanApi\Request\Operations\Model\SellPositionModel;
 use ProdumanApi\Request\Orders\Model\AgentSchemeModel;
 use ProdumanApi\Request\Orders\Model\PositionModel;
 use ProdumanApi\Request\Orders\Model\SupplierModel;
@@ -301,7 +302,7 @@ $request->details = $details;
 /** @var OperationDto $response */
 $response = $client->operations->create($request);
 
-// создание операции прихода без заказа с действием формирования чека (actionType="PREPARE")
+// подготовка чека прямой продажи с целой маркой на Эвоторе (actionType="PREPARE")
 $operationClient = new ClientModel();
 $operationClient->name = 'Тестовый клиент';
 $operationClient->inn = '485466710568';
@@ -312,17 +313,18 @@ $supplier->phone = '+79999999999';
 $agentScheme = new AgentSchemeModel();
 $agentScheme->agentSign = 'ANOTHER_AGENT';
 $agentScheme->supplier = $supplier;
-$position = new PositionModel();
+$position = new SellPositionModel();
 $position->name = 'Тестовая позиция';
-$position->quantity = 2;
+$position->quantity = 1;
 $position->price = 10.00;
 $position->paymentVat = 'WITHOUT';
 $position->paymentObject = 'PRODUCT';
 $position->paymentMethod = 'FULL_PAYMENT';
 $position->excisable = false;
 $position->agentScheme = $agentScheme;
+$position->markingGroup = 27;
 $position->marks = [
-  '010641944077751221s40h&mLFSVODA93TEST',
+    ['code' => "011234567890123121WATER12345678\x1D93TEST", 'partial' => null],
 ];
 $details = new DetailsSellModel();
 $details->actionType = 'PREPARE';
@@ -358,9 +360,6 @@ $position->paymentObject = 'PRODUCT';
 $position->paymentMethod = 'FULL_PAYMENT';
 $position->excisable = false;
 $position->agentScheme = $agentScheme;
-$position->marks = [
-  '010641944077751221s40h&mLFSVODA93TEST',
-];
 $details = new DetailsSellModel();
 $details->actionType = 'EXECUTE';
 $details->taxationSystem = 'OSN';
@@ -380,6 +379,27 @@ $response = $client->operations->create($request);
 
 // остальные типы операций создаются аналогично
 ```
+
+Для прямого `SELL/PREPARE` проверьте `supportsMarking`, `markingGroupRequired`
+и `availableMarkingGroups` в ответе `$client->cashboxes->get($cashboxId)`.
+Передавайте исходный скан с разделителями GS. Для целой марки и КИН поле
+`partial` равно `null`. Для доли указывайте проданное количество и полную
+вместимость десятичными строками. Количество в позиции равно сумме количеств по её маркам.
+
+```php
+$position = new SellPositionModel();
+$position->markingGroup = 1;
+$position->quantity = 1.5;
+$position->marks = [[
+    'code' => "0112345678901231213470001\x1D93TEST",
+    'partial' => ['quantity' => '1.5', 'packageQuantity' => '10'],
+]];
+```
+
+При отказе `$client->operations->get($operationId)` может вернуть `errorDetails`.
+Индексы в `errorDetails['positions']` относятся к строкам команды Эвотора после
+разворота марок и начинаются с нуля. Для предчеков используется
+`PositionModel` со строковыми элементами `marks`.
 
 ### 7. Работа с заказами
 ```php
